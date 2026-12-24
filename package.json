@@ -1,0 +1,14 @@
+{
+  "name": "forwardcheck",
+  "version": "0.1.0",
+  "description": "A voice-note-first rumour desk for small newsrooms. Free and open source.",
+  "license": "MIT",
+  "main": "src/forwardcheck.js",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "keywords": ["journalism", "verification", "rumours", "newsroom", "voice-notes", "open-source"],
+  "engines": {
+    "node": ">=18"
+  }
+}
