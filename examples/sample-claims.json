@@ -1,0 +1,27 @@
+[
+  {
+    "text": "Voice note says the bridge on Mill Road is closed today, share this now",
+    "channel": "voice-note",
+    "receivedFrom": "community tip line",
+    "location": "Mill Road bridge",
+    "note": "Sample claim. Made up, but this shape of rumour is very real."
+  },
+  {
+    "text": "School is shut tomorrow because of the weather",
+    "channel": "forwarded-message",
+    "receivedFrom": "parent group chat",
+    "location": "local primary school"
+  },
+  {
+    "text": "Tap water is unsafe tonight, do not drink it",
+    "channel": "voice-note",
+    "receivedFrom": "reader phone call",
+    "location": "town water supply"
+  },
+  {
+    "text": "Polling station has moved, voting is at the hall now",
+    "channel": "screenshot",
+    "receivedFrom": "reader screenshot",
+    "location": "polling station"
+  }
+]
