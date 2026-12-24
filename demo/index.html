@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ForwardCheck demo desk</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f4ef; color: #1c1a17; }
+  header { padding: 2rem 1.25rem 1rem; max-width: 880px; margin: auto; }
+  main { max-width: 880px; margin: auto; padding: 0 1.25rem 3rem; }
+  h1 { margin: 0 0 .4rem; font-size: 2.2rem; }
+  .sub { color: #57534a; max-width: 60ch; }
+  form, .card { background: #fff; border: 1px solid #e3ded2; border-radius: 14px; padding: 1rem; margin: 1rem 0; }
+  label { display: block; font-weight: 600; margin: .7rem 0 .3rem; }
+  textarea, select, input { width: 100%; box-sizing: border-box; padding: .65rem; border: 1px solid #c9c2b2; border-radius: 8px; font: inherit; }
+  button { background: #14532d; color: #fff; border: 0; border-radius: 999px; padding: .65rem 1.1rem; font: inherit; cursor: pointer; margin-top: .8rem; }
+  button.secondary { background: #ece7da; color: #1c1a17; margin-right: .4rem; }
+  .badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+  .high { background: #fde2e2; } .medium { background: #fdf0c9; } .low { background: #dff3e2; }
+  .verdict { background: #e8e4f7; }
+  pre { white-space: pre-wrap; background: #f6f4ef; padding: .8rem; border-radius: 8px; }
+  .stats { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .stat { background: #fff; border: 1px solid #e3ded2; border-radius: 14px; padding: .8rem 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ForwardCheck</h1>
+  <p class="sub">A voice-note-first rumour desk for small newsrooms. Log the claim exactly as it arrived, see how risky it is to repeat, then work it through to a verdict with receipts. This demo runs fully in your browser. Nothing is sent anywhere.</p>
+</header>
+<main>
+  <div class="stats" id="stats"></div>
+  <form id="intake">
+    <label for="text">What is being claimed?</label>
+    <textarea id="text" rows="3" required placeholder="Voice note says the bridge on Mill Road is closed today, share this now"></textarea>
+    <label for="channel">How did it reach you?</label>
+    <select id="channel">
+      <option value="voice-note">Forwarded voice note</option>
+      <option value="forwarded-message">Forwarded message</option>
+      <option value="screenshot">Screenshot</option>
+      <option value="phone-call">Phone call</option>
+      <option value="in-person">In person</option>
+    </select>
+    <label for="from">Who sent it in?</label>
+    <input id="from" placeholder="Community tip line">
+    <button type="submit">Add to the desk</button>
+  </form>
+  <section id="desk" aria-live="polite"></section>
+</main>
+<script>
+  const signals = [
+    [/\b(closed|shut|evacuat\w*|flood\w*|fire)\b/i, 3, 'safety or access claim'],
+    [/\b(unsafe|contaminat\w*|outbreak|hospital)\b/i, 3, 'health claim'],
+    [/\b(today|tonight|now|urgent|immediately)\b/i, 2, 'time pressure'],
+    [/\b(election|vote|ballot)\b/i, 3, 'election claim'],
+    [/\b(share|forward|send this)\b/i, 1, 'asks to be forwarded']
+  ];
+  const claims = [
+    { text: 'Voice note says the bridge on Mill Road is closed today, share this now', channel: 'voice-note', from: 'Tip line', verdict: 'checking' },
+    { text: 'School is shut tomorrow because of the weather', channel: 'forwarded-message', from: 'Parent group', verdict: 'unverified' }
+  ];
+  function risk(claim) {
+    let score = claim.channel === 'voice-note' ? 1 : 0;
+    const reasons = claim.channel === 'voice-note' ? ['voice notes travel fast'] : [];
+    for (const [pattern, weight, reason] of signals) {
+      if (pattern.test(claim.text)) { score += weight; reasons.push(reason); }
+    }
+    return { score, level: score >= 6 ? 'high' : score >= 3 ? 'medium' : 'low', reasons };
+  }
+  function correction(claim) {
+    const wording = { confirmed: 'This checks out.', false: 'This is not true.', misleading: 'This is misleading.', checking: 'We are checking this now. Please hold off forwarding it.', unverified: 'We have not verified this yet.' };
+    return 'About the message going round: "' + claim.text + '"\n' + wording[claim.verdict] + '\nChecked by our newsroom with ForwardCheck. If you hear more, send it to us and we will update this.';
+  }
+  function render() {
+    const open = claims.filter(c => ['unverified', 'checking'].includes(c.verdict));
+    document.getElementById('stats').innerHTML =
+      '<div class="stat"><strong>' + claims.length + '</strong> claims logged</div>' +
+      '<div class="stat"><strong>' + open.length + '</strong> still open</div>' +
+      '<div class="stat"><strong>' + open.filter(c => risk(c).level === 'high').length + '</strong> high risk and open</div>';
+    document.getElementById('desk').innerHTML = claims.map((claim, i) => {
+      const r = risk(claim);
+      return '<article class="card"><p><span class="badge ' + r.level + '">' + r.level + ' risk (' + r.score + ')</span> ' +
+        '<span class="badge verdict">' + claim.verdict + '</span></p>' +
+        '<h2>' + claim.text.replace(/</g, '&lt;') + '</h2>' +
+        '<p>Via ' + claim.channel.replace('-', ' ') + ', from ' + (claim.from || 'unknown') + '. Why flagged: ' + (r.reasons.join(', ') || 'nothing unusual') + '.</p>' +
+        ['checking', 'confirmed', 'false', 'misleading'].map(v => '<button class="secondary" data-i="' + i + '" data-v="' + v + '">' + v + '</button>').join('') +
+        '<pre>' + correction(claim).replace(/</g, '&lt;') + '</pre></article>';
+    }).join('');
+    document.querySelectorAll('button[data-v]').forEach(btn => btn.addEventListener('click', () => {
+      claims[Number(btn.dataset.i)].verdict = btn.dataset.v; render();
+    }));
+  }
+  document.getElementById('intake').addEventListener('submit', (event) => {
+    event.preventDefault();
+    claims.unshift({
+      text: document.getElementById('text').value.trim(),
+      channel: document.getElementById('channel').value,
+      from: document.getElementById('from').value.trim(),
+      verdict: 'unverified'
+    });
+    event.target.reset(); render();
+  });
+  render();
+</script>
+</body>
+</html>
